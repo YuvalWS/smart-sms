@@ -8,8 +8,9 @@ After each phase: run the tests, install on the phone, then commit on a branch a
 - **The phone holds the user's real SMS.** Never uninstall the app, clear its data, or delete anything from
   `content://sms`. No code path may call `delete` on the SMS/MMS provider, except Fossify's own user-initiated
   delete and recycle bin.
-- Keep upstream Fossify files changed as little as possible. Put new code under `app/src/main/kotlin/app/smsmanager/`
-  and `engine/`. Every upstream file you touch gets a one-line entry in `docs/FORK.md` (file → why).
+- Keep upstream Fossify files changed as little as possible. Put new code in `smart/` (Android library, package
+  `app.smsmanager`) and `engine/`. Every upstream file you touch gets a one-line entry in `docs/FORK.md`
+  (file → why).
 - All matching/sanitizing/template logic goes in `:engine` (pure Kotlin, no `android.*` imports) with JUnit
   tests. Android code stays thin.
 - Secrets are never logged, printed or committed. Test keys go in the gitignored `.env`.
@@ -22,6 +23,15 @@ After each phase: run the tests, install on the phone, then commit on a branch a
 - Logs: `adb logcat -s SmsManager:*`
 
 ---
+
+## Status (2026-12-02)
+Phases 0 and 1 are built; phone acceptance is still open. Differences from the steps below:
+- Android code is in the `:smart` library, not under `app/`. The app id is set in `app/build.gradle.kts`, so
+  `gradle.properties` and the namespace are untouched; the name is set in `app/src/foss/AndroidManifest.xml`.
+- No navigation-compose (a small back stack instead) and rules are reordered with arrows, not by dragging.
+- Home has no "Become default" button until Phase 2: until the receive hook exists, becoming default would stop
+  forwarding.
+- A second deny rule is seeded for sign-in codes (DESIGN §7.1).
 
 ## Phase 0 — Fork and build (half a day)
 1. `git clone https://github.com/FossifyOrg/Messages.git C:\Users\yuval\git\sms-manager`. Rename the remote:

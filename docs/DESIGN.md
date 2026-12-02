@@ -111,17 +111,16 @@ sms-manager/                   (fork of FossifyOrg/Messages; remote "upstream" k
 │  ├─ ai/         AiPrompt (builds the request text), AiVerdictParser (lenient JSON)
 │  └─ forward/    ForwardPlanner, Template (placeholders + JSON escaping), LoopGuard, RateLimiter
 ├─ app/src/main/kotlin/org/fossify/messages/...   upstream code (minimal hooks only)
-└─ app/src/main/kotlin/app/smsmanager/
+└─ smart/src/main/kotlin/app/smsmanager/           Android library, merged into the app
    ├─ data/       SmartDb (Room, separate file smart.db), DAOs, SettingsRepo, SecretStore
    ├─ pipeline/   MessagePipeline, ShadowSmsReceiver, ForwardWorker, ContactLookup, NotifyPolicy
    ├─ ai/         AiProvider, OpenAiCompatibleProvider, AnthropicProvider
    └─ ui/         Compose screens: Home, Rules, RuleEditor, Tester, SpamFolder, Logs, AiSettings, Targets
 ```
-Upstream files changed (keep this list short and documented in `docs/FORK.md`): `SmsReceiver`, `MmsReceiver`,
-`ReceiverUtils` (remove the drop), `MainActivity` (menu entries + non-default routing),
-`ConversationsAdapter`/conversation query (filter hidden threads), `ThreadAdapter` (collapsed hidden
-messages), `NotificationHelper` (silent channel), `AndroidManifest.xml`, `app/build.gradle.kts`,
-`gradle.properties`, `settings.gradle.kts`.
+Upstream files changed are listed in `docs/FORK.md`. Phase 1 touches only `.gitignore`, `settings.gradle.kts`,
+`app/build.gradle.kts` and `SplashActivity`. Phase 2 adds hooks in `SmsReceiver`, `ReceiverUtils` (remove the
+drop), `MainActivity` (menu entries), the conversation list (filter hidden threads), `ThreadAdapter` and
+`NotificationHelper`. Manifest entries go in `smart/`, not in upstream's `AndroidManifest.xml`.
 
 ---
 
@@ -269,10 +268,12 @@ rule(...), forward_target(...), forward_log(...), ai_log(...), shadow_log(...)
 ## 7. Forwarding
 
 ### 7.1 Order of checks (`ForwardPlanner`)
-1. **Global deny-list** (`FORWARD_DENY` rules). Any match → no forwarding at all, logged as "denied by X". No
-   forwarding rule can override it. Seeded defaults (editable): body regex
-   `(?i)(bank|בנק|password|סיסמה|reset|איפוס|gov\.il|כרטיס אשראי)`. A rule built with the shortcut "deny
-   sender" adds `SENDER EQUALS`.
+1. **Global deny-list** (`FORWARD_DENY` rules). Any match → no forwarding at all, logged as "denied by X" (only
+   when a forwarding rule had matched; the log keeps no payload). No forwarding rule can override it. A deny
+   rule with an invalid regex denies everything (fail closed). Seeded defaults (editable): body regex
+   `(?i)(bank|בנק|password|סיסמה|reset|איפוס|gov\.il|כרטיס אשראי)`, and a second one for sign-in codes
+   ("verification code", "OTP", "קוד אימות"…, see `engine/.../Defaults.kt`) that leaves parcel pickup codes
+   alone. A rule built with the shortcut "deny sender" adds `SENDER EQUALS`.
 2. Verdict BLOCK → skip, unless the rule has `forwardHidden`.
 3. **Loop guard**: skip if the sender equals any SMS target number (normalized). Also skip if the body starts
    with an SMS template prefix we produce, or if its hash was forwarded in the last 10 min.

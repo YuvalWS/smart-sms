@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SMS Manager: renames the app without touching upstream's manifest or its translated strings. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:label="@string/sm_app_name"
+        tools:replace="android:label" />
+</manifest>

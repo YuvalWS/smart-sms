@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sm_app_name" translatable="false">SMS Manager</string>
+    <string name="sm_channel_forwarding" translatable="false">Forwarding</string>
+    <string name="sm_forwarding" translatable="false">Forwarding a message</string>
+</resources>

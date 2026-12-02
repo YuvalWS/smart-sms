@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android cannot express "cleartext for private addresses only", so it is enforced in code:
+     WebhookUrlPolicy allows plain http only for local addresses a target opted into, and redirects are off. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
