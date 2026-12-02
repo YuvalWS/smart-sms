@@ -25,7 +25,9 @@ After each phase: run the tests, install on the phone, then commit on a branch a
 ---
 
 ## Status (2026-12-02)
-Phases 0 and 1 are built; phone acceptance is still open. Differences from the steps below:
+Phases 0 and 1 are built. Phase 0 is accepted on the phone (SM-G781B, Android 13): it installs next to Samsung
+Messages and opens. Phase 1 acceptance is still open; only two injected test messages have run there (no targets or
+forward rules yet). Differences from the steps below:
 - Android code is in the `:smart` library, not under `app/`. The app id is set in `app/build.gradle.kts`, so
   `gradle.properties` and the namespace are untouched; the name is set in `app/src/foss/AndroidManifest.xml`.
 - No navigation-compose (a small back stack instead) and rules are reordered with arrows, not by dragging.

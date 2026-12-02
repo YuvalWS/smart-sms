@@ -8,7 +8,8 @@ Principles: bring-your-own AI, no backend, never delete or lose an SMS, sensitiv
 - JDK: `$env:JAVA_HOME='C:\Users\yuval\Android\jdk21'`; SDK: `C:\Users\yuval\Android\Sdk`.
 - A fresh checkout/worktree needs the gitignored `local.properties`: `sdk.dir=C\:\\Users\\yuval\\Android\\Sdk`
 - Test + build: `.\gradlew.bat :engine:test :app:testFossDebugUnitTest :app:assembleFossDebug`
-- Install (keeps data): `C:\Users\yuval\Android\Sdk\platform-tools\adb.exe install -r <apk in app\build\outputs\apk\foss\debug\>`
+- Install (keeps data): `C:\Users\yuval\Android\Sdk\platform-tools\adb.exe install -r --user 0 <apk in app\build\outputs\apk\foss\debug\>`
+  (the phone has a second Android user, 150, that the adb shell may not access).
 - Debug adb hooks: `smart/src/debug/.../DebugReceiver.kt` (`DEBUG_INJECT` runs a fake SMS through the pipeline).
 - Test keys/URLs live in the gitignored `.env` — never commit, print or type them into the app.
 
