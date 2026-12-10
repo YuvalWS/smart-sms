@@ -159,7 +159,7 @@ fun DiagnosticsScreen(nav: Nav) {
             Row {
                 TextButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_SUBJECT, "SMS Manager diagnostics")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Smart SMS diagnostics")
                         .putExtra(Intent.EXTRA_TEXT, text.takeLast(SHARE_LIMIT))
                     context.startActivity(Intent.createChooser(send, "Share diagnostics"))
                 }) { Text("Share") }

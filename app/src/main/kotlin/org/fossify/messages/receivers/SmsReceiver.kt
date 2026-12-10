@@ -43,7 +43,7 @@ class SmsReceiver : BroadcastReceiver() {
                 val status = parts.last().status
                 val body = buildString { parts.forEach { append(it.messageBody.orEmpty()) } }
 
-                // SMS Manager: Fossify's keyword / unknown-number blockers dropped the message here. They are rules
+                // Smart SMS: Fossify's keyword / unknown-number blockers dropped the message here. They are rules
                 // now (FossifyImport), which hide or mute but never lose a message. Android's own blocked-number
                 // list still applies.
                 if (appContext.isNumberBlocked(address)) return@ensureBackgroundThread
@@ -135,7 +135,7 @@ class SmsReceiver : BroadcastReceiver() {
             context.updateConversationArchivedStatus(threadId, false)
         }
 
-        // SMS Manager: the message is saved; now the rules decide how loudly to tell the user (and forward).
+        // Smart SMS: the message is saved; now the rules decide how loudly to tell the user (and forward).
         val delivery = SmartHooks.onSmsSaved(context, address, body, subscriptionId, newMessageId, threadId, date)
 
         refreshMessages()

@@ -15,4 +15,4 @@ dependencyResolutionManagement {
     }
 }
 include(":app")
-include(":engine", ":smart") // SMS Manager
+include(":engine", ":smart") // Smart SMS

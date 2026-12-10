@@ -79,7 +79,7 @@ data class MessageVerdict(
 )
 
 /**
- * One row per conversation SMS Manager has an opinion about. [hidden] = in the Spam folder, out of the inbox.
+ * One row per conversation Smart SMS has an opinion about. [hidden] = in the Spam folder, out of the inbox.
  * [sender], [reason] and [snippet] describe the message that hid it, for the Spam folder list.
  */
 @Entity(tableName = "thread_state")

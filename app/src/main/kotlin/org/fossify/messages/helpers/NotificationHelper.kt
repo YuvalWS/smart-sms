@@ -47,8 +47,8 @@ class NotificationHelper(private val context: Context) {
         bitmap: Bitmap?,
         sender: String?,
         alertOnlyOnce: Boolean = false,
-        silent: Boolean = false, // SMS Manager: a "mute" rule matched
-        code: String? = null, // SMS Manager: one-time code for a "Copy" action
+        silent: Boolean = false, // Smart SMS: a "mute" rule matched
+        code: String? = null, // Smart SMS: one-time code for a "Copy" action
     ) {
         val hasCustomNotifications =
             context.config.customNotifications.contains(threadId.toString())

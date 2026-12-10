@@ -1,4 +1,4 @@
-# SMS Manager — Implementation Plan
+# Smart SMS — Implementation Plan
 
 Read [`docs/DESIGN.md`](docs/DESIGN.md) first: it is the source of truth for behaviour. This file is the build order.
 Written for an implementing agent (e.g. Claude Sonnet). **Finish each phase's acceptance before starting the next.**
@@ -25,7 +25,7 @@ After each phase: run the tests, install on the phone, then commit on a branch a
 ---
 
 ## Status (2026-12-10)
-Phase 2 is built on branch `phase-2-default`. The test phone (SM-G781B, no active SIM) now has SMS Manager as its
+Phase 2 is built on branch `phase-2-default`. The test phone (SM-G781B, no active SIM) now has Smart SMS as its
 default SMS app. Checked there with `DEBUG_DELIVER`: a block rule hides the conversation (no notification, listed
 in the Spam folder with its rule, Restore brings it back), a mute rule posts on the "Muted messages" channel, an
 allowed DHL message gets a "Copy 4821" action, and a 3-part message arrives joined. Webhook forwarding checked
@@ -64,14 +64,14 @@ forward rules yet). Differences from the steps below:
    `docs/DESIGN.md` and `CLAUDE.md` from the design session. Add `docs/FORK.md`.
 2. `gradle.properties`: `APP_ID=app.smsmanager`. `app/build.gradle.kts`: set `namespace = "org.fossify.messages"`
    explicitly (it currently reads `APP_ID`, and changing it would break every `R` import). Keep
-   `applicationIdSuffix = ".debug"` for debug. App name string → "SMS Manager". Use flavor `foss` only.
+   `applicationIdSuffix = ".debug"` for debug. App name string → "Smart SMS". Use flavor `foss` only.
 3. Add the `:engine` module (`kotlin("jvm")`, JUnit 4, kotlinx-serialization-json) to `settings.gradle.kts`
    and as an `implementation(project(":engine"))` dependency of `:app`.
 4. Enable Compose in `:app` (compose plugin, BOM, material3, activity-compose, lifecycle-viewmodel-compose,
    navigation-compose, the same versions as CallScribe's `app/build.gradle.kts`). Add WorkManager and OkHttp.
 5. Build and install the debug APK. Do **not** make it the default SMS app.
 
-**Accept:** the build is green, "SMS Manager" installs next to Samsung Messages, and it opens.
+**Accept:** the build is green, "Smart SMS" installs next to Samsung Messages, and it opens.
 
 ## Phase 1 — Engine + shadow mode + forwarding (main value, zero risk)
 Engine (`:engine`, all with unit tests):
@@ -133,7 +133,7 @@ App:
    messages are collapsed in `ThreadAdapter`. Filter chips All · Unread · Muted. Add "include spam" to search.
 4. Thread menu: Block sender · Mute sender · Not spam · Create forwarding rule · Test rules on this message.
 5. Tester: "Re-run rules on last N messages" (dry run → apply hide/mute only).
-6. `MainActivity`: when not default, route to SMS Manager Home (keep the "Become default" button).
+6. `MainActivity`: when not default, route to Smart SMS Home (keep the "Become default" button).
 
 **Before switching on the phone (user + agent together):** export all messages with Fossify Export to a file
 and copy it to the PC. Turn off RCS/"Chat features" in Samsung Messages and Google Messages. Then set SMS

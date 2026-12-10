@@ -1,8 +1,8 @@
-# SMS Manager — Design Document
+# Smart SMS — Design Document
 
 Status: design agreed 2026-12-01. Implementation order and tasks: [`PLAN.md`](../PLAN.md).
 
-SMS Manager is a fork of **Fossify Messages** (GPL-3.0, Kotlin) for one user's Samsung phone (sideloaded,
+Smart SMS is a fork of **Fossify Messages** (GPL-3.0, Kotlin) for one user's Samsung phone (sideloaded,
 no Play Store). It adds two systems Samsung Messages and Google Messages lack:
 
 1. **Spam filter in 3 layers**: sender → words/regex → bring-your-own AI. Each match **mutes** or **hides** a
@@ -40,7 +40,7 @@ Both systems use the same rules, and both treat **alphanumeric senders** (text s
 | D5 | AI providers: **OpenAI-compatible** (OpenAI, OpenRouter, Gemini's OpenAI endpoint, Ollama, LM Studio, vLLM) + **Anthropic** native. | Two implementations cover every provider. No native Gemini adapter. |
 | D6 | Spam actions only ever change *our* metadata. **Nothing is removed from `content://sms`** by any rule. | Non-destructive (R3). Messages stay in OS backups and in other apps. |
 | D7 | Fossify's built-in blockers (blocked numbers, blocked keywords, "block unknown") **drop the message before it is saved**. These blockers are removed from the receive path. Existing entries are imported as Block rules. | They violate D6. |
-| D8 | App id `app.smsmanager` (debug: `app.smsmanager.debug`), display name "SMS Manager". Fossify's Kotlin namespace `org.fossify.messages` is kept. | Avoids a mass rename, so upstream merges stay easy. |
+| D8 | App id `app.smsmanager` (debug: `app.smsmanager.debug`), display name "Smart SMS" (renamed from "SMS Manager" on 2026-12-10; ids, package and log tag kept). Fossify's Kotlin namespace `org.fossify.messages` is kept. | Avoids a mass rename, so upstream merges stay easy. |
 
 ### 1.3 Out of scope (v1)
 RCS, cloud sync, AI-based *forwarding* decisions (forwarding is deterministic only), multi-user, Play Store,
@@ -96,7 +96,7 @@ and the sender is the MMS `from` address. Phase 4 covers it.
   processed twice.
 - It runs the same pipeline with `mode = SHADOW`. Forwarding is **real**. Spam verdicts are stored and shown in
   the log, but nothing is hidden or muted (Samsung owns the notification).
-- When the app is not default, the launcher opens **SMS Manager Home**: Rules, Tester, Forwarding log, Spam
+- When the app is not default, the launcher opens **Smart SMS Home**: Rules, Tester, Forwarding log, Spam
   log, Settings, and a "Become default SMS app" button. It never opens Fossify's "make me default" flow on its
   own.
 

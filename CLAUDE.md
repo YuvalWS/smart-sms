@@ -1,4 +1,4 @@
-# SMS Manager — agent instructions
+# Smart SMS — agent instructions
 
 Fork of Fossify Messages (GPL-3.0) with a rules engine: 3-layer spam filter (mute/hide, never delete) and
 rule-based forwarding to webhooks/SMS. Read `docs/DESIGN.md` and `PLAN.md` first.

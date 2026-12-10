@@ -12,5 +12,5 @@ fastlane/fastlane.json
 fastlane/report.xml
 .kotlin/
 
-# SMS Manager
+# Smart SMS
 .env
