@@ -1,4 +1,4 @@
-# CI/CD for Smart SMS (adapted from CallScribe). See docs/cicd.md.
+# CI/CD for SMS Manager (adapted from CallScribe). See docs/cicd.md.
 # PRs to main: unit tests + debug APK artifact.
 # Pushes to main: unit tests + signed, R8-shrunk release APK + a GitHub Release with a direct download link.
 name: CI
@@ -76,14 +76,14 @@ jobs:
         if: env.IS_RELEASE != 'true'
         run: |
           ./gradlew :app:assembleFossDebug -PbuildNumber=${{ steps.version.outputs.number }} -PversionSuffix=${{ steps.version.outputs.suffix }}
-          mv app/build/outputs/apk/foss/debug/*.apk "smart-sms-${{ steps.version.outputs.name }}-debug.apk"
+          mv app/build/outputs/apk/foss/debug/*.apk "sms-manager-${{ steps.version.outputs.name }}-debug.apk"
 
       - name: Upload debug APK
         if: env.IS_RELEASE != 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: smart-sms-${{ steps.version.outputs.name }}-debug
-          path: smart-sms-*-debug.apk
+          name: sms-manager-${{ steps.version.outputs.name }}-debug
+          path: sms-manager-*-debug.apk
           retention-days: 3
           compression-level: 0
 
@@ -110,19 +110,19 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           ./gradlew :app:assembleFossRelease -PbuildNumber=${{ steps.version.outputs.number }} -PversionSuffix=${{ steps.version.outputs.suffix }}
-          mv app/build/outputs/apk/foss/release/*.apk "smart-sms-${{ steps.version.outputs.name }}.apk"
+          mv app/build/outputs/apk/foss/release/*.apk "sms-manager-${{ steps.version.outputs.name }}.apk"
           # R8's name map: turns shortened stack traces in a shared error log back into real names (retrace).
-          gzip -9 -c app/build/outputs/mapping/fossRelease/mapping.txt > "smart-sms-${{ steps.version.outputs.name }}-mapping.txt.gz"
+          gzip -9 -c app/build/outputs/mapping/fossRelease/mapping.txt > "sms-manager-${{ steps.version.outputs.name }}-mapping.txt.gz"
           rm -f "$RUNNER_TEMP/release.jks"
 
       - name: Upload release APK
         if: env.IS_RELEASE == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: smart-sms-release
+          name: sms-manager-release
           path: |
-            smart-sms-${{ steps.version.outputs.name }}.apk
-            smart-sms-${{ steps.version.outputs.name }}-mapping.txt.gz
+            sms-manager-${{ steps.version.outputs.name }}.apk
+            sms-manager-${{ steps.version.outputs.name }}-mapping.txt.gz
           retention-days: 1
           compression-level: 0
 
@@ -140,7 +140,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: smart-sms-release
+          name: sms-manager-release
 
       - name: Create GitHub Release
         env:
@@ -148,8 +148,8 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           tag="v${VERSION}"
-          apk="smart-sms-${VERSION}.apk"
-          map="smart-sms-${VERSION}-mapping.txt.gz"
+          apk="sms-manager-${VERSION}.apk"
+          map="sms-manager-${VERSION}-mapping.txt.gz"
           prev=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
           {
             echo "**Install:** open this link on the phone: https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${apk}"
@@ -170,5 +170,5 @@ jobs:
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "$apk" "$map" --clobber
           else
-            gh release create "$tag" "$apk" "$map" --target "$GITHUB_SHA" --title "Smart SMS ${VERSION}" --notes-file notes.md
+            gh release create "$tag" "$apk" "$map" --target "$GITHUB_SHA" --title "SMS Manager ${VERSION}" --notes-file notes.md
           fi

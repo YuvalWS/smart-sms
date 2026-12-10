@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 private const val TEST_SENDER = "SMSMANAGER"
-private const val TEST_BODY = "Smart SMS test message"
+private const val TEST_BODY = "SMS Manager test message"
 private val HEADER_NAME = Regex("[A-Za-z0-9!#$%&'*+.^_`|~-]+")
 
 private fun sample(graph: SmartGraph) =

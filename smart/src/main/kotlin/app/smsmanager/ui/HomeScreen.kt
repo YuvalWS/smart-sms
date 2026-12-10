@@ -80,7 +80,7 @@ fun HomeScreen(graph: SmartGraph, nav: Nav, resumes: Int) {
         granted++
     }
 
-    SmScaffold("Smart SMS", onBack = null) {
+    SmScaffold("SMS Manager", onBack = null) {
         if (isDefault) {
             SectionCard("Default SMS app") {
                 Text(
@@ -99,7 +99,7 @@ fun HomeScreen(graph: SmartGraph, nav: Nav, resumes: Int) {
         } else {
             SectionCard("Shadow mode") {
                 Text(
-                    "Your usual app stays the default. Smart SMS reads each incoming SMS, runs your rules and " +
+                    "Your usual app stays the default. SMS Manager reads each incoming SMS, runs your rules and " +
                         "forwards. Spam verdicts are only logged: nothing is hidden, muted or deleted.",
                 )
                 Hint("$forwarding active forwarding rule(s), ${targets.size} target(s).")
@@ -111,7 +111,7 @@ fun HomeScreen(graph: SmartGraph, nav: Nav, resumes: Int) {
         }
         if (askDefault) {
             ConfirmDialog(
-                title = "Make Smart SMS the default?",
+                title = "Make SMS Manager the default?",
                 text = "Before you switch:\n" +
                     "1. Back up your messages: in the inbox menu, Settings → Export messages, and copy the file " +
                     "to your PC.\n" +

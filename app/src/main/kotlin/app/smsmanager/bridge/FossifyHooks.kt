@@ -12,7 +12,7 @@ import org.fossify.messages.helpers.refreshConversations
 import org.fossify.messages.models.Conversation
 
 /**
- * The app-side half of Smart SMS's hooks: the few places that need Fossify's own types. Upstream files call
+ * The app-side half of SMS Manager's hooks: the few places that need Fossify's own types. Upstream files call
  * only into this object (and [SmartHooks]), one line each, so upstream merges stay easy. See docs/FORK.md.
  */
 object FossifyHooks {
@@ -25,9 +25,9 @@ object FossifyHooks {
         return ArrayList(if (hidden.isEmpty()) conversations else conversations.filterNot { it.threadId in hidden })
     }
 
-    /** Main screen: adds "Smart SMS" to the menu and reloads the inbox when conversations are hidden/restored. */
+    /** Main screen: adds "SMS Manager" to the menu and reloads the inbox when conversations are hidden/restored. */
     fun setupMainMenu(context: Context, menu: Menu) {
-        menu.add(Menu.NONE, MENU_SMS_MANAGER, Menu.NONE, "Smart SMS: spam & forwarding")
+        menu.add(Menu.NONE, MENU_SMS_MANAGER, Menu.NONE, "SMS Manager: spam & forwarding")
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         val app = context.applicationContext
         SmartHooks.setOnThreadsChanged(app) { refreshConversations() }

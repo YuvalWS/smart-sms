@@ -1,4 +1,4 @@
-"""A minimal webhook receiver for testing Smart SMS's forwarding. Standard library only; nothing leaves the PC.
+"""A minimal webhook receiver for testing SMS Manager's forwarding. Standard library only; nothing leaves the PC.
 
 Checks the HMAC signature (X-SmsManager-Timestamp / X-SmsManager-Signature, see engine/.../forward/Webhook.kt),
 prints each payload, and appends it to a JSON-lines file.

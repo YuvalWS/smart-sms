@@ -382,7 +382,7 @@ class ThreadActivity : SimpleActivity() {
     }
 
     private fun setupOptionsMenu() {
-        FossifyHooks.setupThreadMenu(binding.threadToolbar.menu) // Smart SMS
+        FossifyHooks.setupThreadMenu(binding.threadToolbar.menu) // SMS Manager
         binding.threadToolbar.setOnMenuItemClickListener { menuItem ->
             if (participants.isEmpty()) return@setOnMenuItemClickListener true
             if (FossifyHooks.onThreadMenuItem(this, menuItem, threadId)) return@setOnMenuItemClickListener true

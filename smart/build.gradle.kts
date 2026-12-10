@@ -1,4 +1,4 @@
-// Everything Smart SMS adds on Android. A separate module, so upstream Fossify files barely change:
+// Everything SMS Manager adds on Android. A separate module, so upstream Fossify files barely change:
 // its manifest is merged into :app, and it never depends on :app.
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile

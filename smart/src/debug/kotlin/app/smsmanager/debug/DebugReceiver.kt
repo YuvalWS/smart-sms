@@ -105,7 +105,7 @@ class DebugReceiver : BroadcastReceiver() {
             return
         }
         if (!SmartGraph.isDefaultSmsApp(context)) {
-            Logx.w("DEBUG_DELIVER only works while Smart SMS is the default SMS app; use DEBUG_INJECT in shadow mode")
+            Logx.w("DEBUG_DELIVER only works while SMS Manager is the default SMS app; use DEBUG_INJECT in shadow mode")
             return
         }
         val pdus = FakePdu.deliver(sender, body)

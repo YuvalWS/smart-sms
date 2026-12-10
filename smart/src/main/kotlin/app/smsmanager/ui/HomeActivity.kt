@@ -50,7 +50,7 @@ class Nav(start: Screen = Screen.Home, private val onExit: () -> Unit = {}) {
     }
 }
 
-/** Smart SMS Home: what the launcher opens while another app is the default SMS app. */
+/** SMS Manager Home: what the launcher opens while another app is the default SMS app. */
 class HomeActivity : ComponentActivity() {
     private lateinit var nav: Nav
     private val resumes = mutableIntStateOf(0)

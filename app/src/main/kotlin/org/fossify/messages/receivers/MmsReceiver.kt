@@ -23,7 +23,7 @@ import org.fossify.messages.models.Message
 
 class MmsReceiver : MmsReceivedReceiver() {
 
-    // Smart SMS: Fossify's keyword / unknown-number blockers dropped MMS here. They are rules now, which never lose
+    // SMS Manager: Fossify's keyword / unknown-number blockers dropped MMS here. They are rules now, which never lose
     // a message (MMS rules come in a later phase). Android's own blocked-number list still applies.
     override fun isAddressBlocked(context: Context, address: String): Boolean = context.isNumberBlocked(address)
 

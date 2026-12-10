@@ -13,8 +13,8 @@ import app.smsmanager.pipeline.Sims
 import app.smsmanager.ui.HomeActivity
 
 /**
- * What Fossify's code calls while Smart SMS is the default SMS app. Every call is safe: on any error it answers
- * as if Smart SMS did not exist (show the message, alert normally).
+ * What Fossify's code calls while SMS Manager is the default SMS app. Every call is safe: on any error it answers
+ * as if SMS Manager did not exist (show the message, alert normally).
  */
 object SmartHooks {
     enum class Alert { NORMAL, SILENT, NONE }
@@ -60,7 +60,7 @@ object SmartHooks {
             .onFailure { Logx.e("Reading hidden conversations failed", it) }
             .getOrDefault(emptySet())
 
-    /** Called by the inbox so that hiding or restoring a conversation in Smart SMS reloads it. */
+    /** Called by the inbox so that hiding or restoring a conversation in SMS Manager reloads it. */
     fun setOnThreadsChanged(context: Context, listener: () -> Unit) {
         SmartGraph.get(context).onThreadsChanged = listener
     }

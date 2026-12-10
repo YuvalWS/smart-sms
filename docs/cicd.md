@@ -9,7 +9,7 @@ Adapted from CallScribe's pipeline. One workflow, `.github/workflows/ci.yml`:
 
 ## Installing on your main phone
 Each release's notes start with a direct link to its APK. Open it on the phone (anywhere, no PC needed), allow
-installs from the browser once, and install. `https://github.com/YuvalWS/smart-sms/releases/latest` always shows
+installs from the browser once, and install. `https://github.com/YuvalWS/sms-manager/releases/latest` always shows
 the newest one. Installing a newer release keeps the app's data, because every release is signed with the same key.
 
 The release app (`app.smsmanager`) is separate from the debug app on the test phone (`app.smsmanager.debug`); both

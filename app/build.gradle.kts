@@ -132,7 +132,7 @@ android {
     }
 }
 
-// Smart SMS: our own app id (the namespace stays upstream's) and our module. See docs/FORK.md.
+// SMS Manager: our own app id (the namespace stays upstream's) and our module. See docs/FORK.md.
 android.defaultConfig.applicationId = "app.smsmanager"
 dependencies.add("implementation", project(":smart"))
 
