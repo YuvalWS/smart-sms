@@ -4,11 +4,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.telephony.SubscriptionManager
+import android.util.Base64
 import app.smsmanager.Logx
 import app.smsmanager.SmartGraph
+import app.smsmanager.data.Repo
 import app.smsmanager.engine.model.Action
 import app.smsmanager.engine.model.Condition
 import app.smsmanager.engine.model.Field
+import app.smsmanager.engine.model.ForwardTarget
 import app.smsmanager.engine.model.Op
 import app.smsmanager.engine.model.Rule
 import app.smsmanager.engine.model.RuleList
@@ -39,7 +42,15 @@ import java.util.concurrent.Executors
  *     --es name "'[test] loans'" --es list SPAM --es action BLOCK --es field BODY --es op CONTAINS --es value loan
  *
  * DEBUG_ADD_RULE saves one rule with one condition (enum names as in the engine's model). Names starting with
- * "[test]" are removed again by DEBUG_CLEAR_TEST_RULES.
+ * "[test]" are removed again by DEBUG_CLEAR_TEST_RULES. For a FORWARD rule add --es target <target id>.
+ *
+ *   ... -a app.smsmanager.DEBUG_ADD_WEBHOOK --es name "'[test] PC'" --es url http://127.0.0.1:8787/sms --es secret <s>
+ *
+ * DEBUG_ADD_WEBHOOK saves a webhook target (local addresses allowed; the secret goes to the encrypted store) and
+ * logs its id. Test receiver: tools/webhook_receiver.py.
+ *
+ * Text with Hebrew (or anything adb's command line mangles): pass --es body64 <base64 of the UTF-8 text> instead of
+ * --es body, to DEBUG_DELIVER or DEBUG_INJECT.
  */
 class DebugReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -52,8 +63,13 @@ class DebugReceiver : BroadcastReceiver() {
                     INJECT -> inject(graph, intent)
                     DELIVER -> deliver(app, intent)
                     ADD_RULE -> addRule(graph, intent)
+                    ADD_WEBHOOK -> addWebhook(graph, intent)
                     CLEAR_TEST_RULES -> graph.repo.rules().filter { it.name.startsWith("[test]") }
                         .forEach { graph.repo.deleteRule(it.id); Logx.i("removed test rule ${it.id}") }
+                        .also {
+                            graph.repo.targets().filter { it.name.startsWith("[test]") }
+                                .forEach { graph.repo.deleteTarget(it.id); Logx.i("removed test target ${it.id}") }
+                        }
                     DUMP -> dump(graph)
                     else -> Logx.w("Unknown debug action")
                 }
@@ -67,7 +83,7 @@ class DebugReceiver : BroadcastReceiver() {
 
     private fun inject(graph: SmartGraph, intent: Intent) {
         val sender = intent.getStringExtra("sender")
-        val body = intent.getStringExtra("body")
+        val body = bodyOf(intent)
         if (sender.isNullOrBlank() || body == null) {
             Logx.w("DEBUG_INJECT needs --es sender and --es body")
             return
@@ -83,7 +99,7 @@ class DebugReceiver : BroadcastReceiver() {
 
     private fun deliver(context: Context, intent: Intent) {
         val sender = intent.getStringExtra("sender")
-        val body = intent.getStringExtra("body")
+        val body = bodyOf(intent)
         if (sender.isNullOrBlank() || body == null) {
             Logx.w("DEBUG_DELIVER needs --es sender and --es body")
             return
@@ -107,6 +123,34 @@ class DebugReceiver : BroadcastReceiver() {
         Logx.i("deliver: handed ${pdus.size} part(s) to SmsReceiver, subscription $subId")
     }
 
+    private fun bodyOf(intent: Intent): String? = intent.getStringExtra("body64")
+        ?.let { String(Base64.decode(it, Base64.DEFAULT), Charsets.UTF_8) }
+        ?: intent.getStringExtra("body")
+
+    private fun addWebhook(graph: SmartGraph, intent: Intent) {
+        val url = intent.getStringExtra("url")
+        if (url.isNullOrBlank()) {
+            Logx.w("DEBUG_ADD_WEBHOOK needs --es url")
+            return
+        }
+        val id = UUID.randomUUID().toString()
+        val secretRef = intent.getStringExtra("secret")?.takeIf { it.isNotBlank() }?.let { secret ->
+            val key = Repo.secretPrefix(id) + "hmac"
+            graph.secrets.set(key, secret)
+            ForwardTarget.SECRET_PREFIX + key
+        }
+        graph.repo.saveTarget(
+            ForwardTarget.Webhook(
+                id = id,
+                name = intent.getStringExtra("name") ?: "[test] webhook",
+                url = url,
+                hmacSecretRef = secretRef,
+                allowLan = intent.getBooleanExtra("lan", true),
+            ),
+        )
+        Logx.i("added webhook target $id (signed=${secretRef != null})")
+    }
+
     private fun addRule(graph: SmartGraph, intent: Intent) {
         val rule = Rule(
             id = UUID.randomUUID().toString(),
@@ -121,6 +165,7 @@ class DebugReceiver : BroadcastReceiver() {
                 ),
             ),
             action = Action.valueOf(intent.getStringExtra("action") ?: "BLOCK"),
+            targetIds = listOfNotNull(intent.getStringExtra("target")),
         )
         graph.repo.saveRules(rule)
         Logx.i("added rule ${rule.id}: ${rule.list} ${rule.action}")
@@ -152,6 +197,7 @@ class DebugReceiver : BroadcastReceiver() {
         const val DUMP = "app.smsmanager.DEBUG_DUMP"
         const val DELIVER = "app.smsmanager.DEBUG_DELIVER"
         const val ADD_RULE = "app.smsmanager.DEBUG_ADD_RULE"
+        const val ADD_WEBHOOK = "app.smsmanager.DEBUG_ADD_WEBHOOK"
         const val CLEAR_TEST_RULES = "app.smsmanager.DEBUG_CLEAR_TEST_RULES"
         const val DELIVER_PDUS = "app.smsmanager.DEBUG_DELIVER_PDUS"
         val worker = Executors.newSingleThreadExecutor()

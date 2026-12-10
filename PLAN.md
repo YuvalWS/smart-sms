@@ -28,9 +28,10 @@ After each phase: run the tests, install on the phone, then commit on a branch a
 Phase 2 is built on branch `phase-2-default`. The test phone (SM-G781B, no active SIM) now has SMS Manager as its
 default SMS app. Checked there with `DEBUG_DELIVER`: a block rule hides the conversation (no notification, listed
 in the Spam folder with its rule, Restore brings it back), a mute rule posts on the "Muted messages" channel, an
-allowed DHL message gets a "Copy 4821" action, and a 3-part message arrives joined. Not yet checked: real carrier
-SMS, a second SIM, MMS, Hebrew sent through `DEBUG_DELIVER`, and the week of daily use. Phase 1 acceptance (real
-webhook/SMS targets) is also still open. Shadow mode keeps working whenever another app is the default. Differences from the Phase 2 steps below:
+allowed DHL message gets a "Copy 4821" action, and a 3-part message arrives joined. Webhook forwarding checked
+with `tools/webhook_receiver.py` over `adb reverse`: DHL and a 2-part Hebrew IsraelPost message arrive signed and
+intact; a Hebrew sign-in code from IsraelPost is denied; a Hebrew keyword rule (`הימורים`) hides. Not yet checked:
+real carrier SMS, a second SIM, MMS, SMS forwarding targets, and the week of daily use. Shadow mode keeps working whenever another app is the default. Differences from the Phase 2 steps below:
 - Built: the receive hook (no more dropped messages; Fossify's blocked words and "block unknown" become rules once,
   when the inbox first opens), the muted notification channel, "Copy code" on notifications, hidden conversations
   left out of the inbox, the Spam folder, "Spam & forwarding…" in a conversation's menu, "Check past messages",
