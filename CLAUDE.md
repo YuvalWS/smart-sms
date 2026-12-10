@@ -18,6 +18,8 @@ Principles: bring-your-own AI, no backend, never delete or lose an SMS, sensitiv
   manage `[test]` rules and targets; `DEBUG_ADD_WEBHOOK` adds a target; `--es body64` passes Hebrew safely;
   `DEBUG_DUMP` logs counts. Webhook tests stay on this PC: `adb reverse tcp:8787 tcp:8787` +
   `python -I tools/webhook_receiver.py` (checks the HMAC; secret `SMS_WEBHOOK_SECRET` in `.env`). Screens: `adb exec-out screencap -p > file.png`.
+- CI/releases: `docs/cicd.md`. A push to `main` publishes a signed release; the debug app (`.debug`) is what the
+  test phone runs. In-app Diagnostics reads `files/diagnostics.log` (`adb shell run-as app.smsmanager.debug cat files/diagnostics.log`).
 - Test keys/URLs live in the gitignored `.env` — never commit, print or type them into the app.
 
 ## Hard rules

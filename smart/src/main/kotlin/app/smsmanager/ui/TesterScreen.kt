@@ -25,10 +25,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-fun verdictText(action: String, layer: Int): String {
+/** [applied]: the verdict was carried out (default SMS app), not only predicted (tester, shadow mode). */
+fun verdictText(action: String, layer: Int, applied: Boolean = false): String {
     val what = when (action) {
-        Action.BLOCK.name -> "Would hide"
-        Action.MUTE.name -> "Would mute"
+        Action.BLOCK.name -> if (applied) "Hidden" else "Would hide"
+        Action.MUTE.name -> if (applied) "Muted" else "Would mute"
         else -> "Allowed"
     }
     return if (layer == Verdict.LAYER_DEFAULT) what else "$what (layer $layer)"

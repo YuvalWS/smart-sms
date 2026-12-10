@@ -23,7 +23,8 @@ class ShadowSmsReceiver : BroadcastReceiver() {
                 val sms = read(app, intent) ?: return@execute
                 val decision = SmartGraph.get(app).pipeline.process(sms, Mode.SHADOW)
                 Logx.i(
-                    "SMS processed: ${decision.spam.verdict.action}, ${decision.forward.forwards.size} forward(s)" +
+                    "SMS processed: " + decision.spam.verdict.let { "${it.action} (layer ${it.layer}, rule ${it.ruleId ?: "-"}), " } +
+                    "${decision.forward.forwards.size} forward(s)" +
                         if (decision.forward.deniedBy != null) ", denied" else "",
                 )
             } catch (e: Exception) {

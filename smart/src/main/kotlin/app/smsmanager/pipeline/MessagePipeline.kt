@@ -54,21 +54,22 @@ class MessagePipeline(private val graph: SmartGraph) {
 
     private fun recordVerdict(message: IncomingMessage, decision: Decision, mode: Mode, now: Long) {
         val v = decision.spam.verdict
-        if (mode == Mode.SHADOW) {
-            graph.db.shadowLog().insert(
-                ShadowLog(
-                    createdAt = now,
-                    sender = message.senderRaw,
-                    body = message.body,
-                    simSlot = message.simSlot,
-                    action = v.action.name,
-                    layer = v.layer,
-                    ruleId = v.ruleId,
-                    reason = v.reason,
-                ),
-            )
-            return
-        }
+        // The activity log: every message, in both modes.
+        graph.db.shadowLog().insert(
+            ShadowLog(
+                createdAt = now,
+                sender = message.senderRaw,
+                body = message.body,
+                simSlot = message.simSlot,
+                action = v.action.name,
+                layer = v.layer,
+                ruleId = v.ruleId,
+                reason = v.reason,
+                mode = mode.name,
+                forwardNote = forwardNote(decision),
+            ),
+        )
+        if (mode == Mode.SHADOW) return
         val providerId = message.providerId ?: return
         graph.db.verdicts().upsert(
             MessageVerdict(
@@ -77,6 +78,22 @@ class MessagePipeline(private val graph: SmartGraph) {
             ),
         )
         message.threadId?.let { graph.spamFolder.onVerdict(it, v, message.senderRaw, message.body, now) }
+    }
+
+    private fun forwardNote(decision: Decision): String {
+        val plan = decision.forward
+        return when {
+            plan.deniedBy != null && plan.matchedRules.isNotEmpty() -> "Not forwarded: ${plan.deniedReason}"
+            plan.forwards.isEmpty() -> ""
+            else -> "Forward: " + plan.forwards.joinToString { f ->
+                f.target.name + when (f.status) {
+                    PlanStatus.SEND -> ""
+                    PlanStatus.RATE_LIMITED -> " (rate limited)"
+                    PlanStatus.LOOP -> " (skipped: repeated text)"
+                    PlanStatus.SKIPPED_BLOCKED -> " (skipped: spam)"
+                }
+            }
+        }
     }
 
     private fun recordAndQueue(message: IncomingMessage, decision: Decision, now: Long) {

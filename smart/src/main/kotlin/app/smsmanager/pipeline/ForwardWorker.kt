@@ -45,7 +45,8 @@ class ForwardWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     private fun webhook(graph: SmartGraph, row: ForwardLog, target: ForwardTarget.Webhook, payload: String): Result {
         val attempt = row.attempt + 1
         val delivery = WebhookSender(graph.secrets).post(target, payload)
-        Logx.i("Forward ${row.id}: webhook ${delivery.outcome} http=${delivery.httpCode} attempt=$attempt")
+        val why = delivery.error?.let { " ($it)" } ?: ""
+        Logx.i("Forward ${row.id}: webhook ${delivery.outcome} http=${delivery.httpCode} attempt=$attempt$why")
         val status = when (delivery.outcome) {
             DeliveryOutcome.SUCCESS -> LogStatus.SENT
             DeliveryOutcome.PERMANENT_FAILURE -> LogStatus.FAILED

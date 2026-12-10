@@ -23,6 +23,12 @@
             android:theme="@style/SmTheme"
             android:windowSoftInputMode="adjustResize" />
 
+        <provider
+            android:name="app.smsmanager.SmartInit"
+            android:authorities="${applicationId}.smartinit"
+            android:exported="false"
+            android:initOrder="1000" />
+
         <receiver
             android:name="app.smsmanager.pipeline.ShadowSmsReceiver"
             android:exported="true"

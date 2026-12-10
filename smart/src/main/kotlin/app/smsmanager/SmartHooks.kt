@@ -40,7 +40,8 @@ object SmartHooks {
             val sms = RawSms(sender, body, Sims.slotOf(app, subscriptionId), receivedAt, providerId, threadId)
             val decision = SmartGraph.get(app).pipeline.process(sms, Mode.DEFAULT)
             Logx.i(
-                "SMS processed: ${decision.spam.verdict.action}, ${decision.forward.forwards.size} forward(s)" +
+                "SMS processed: " + decision.spam.verdict.let { "${it.action} (layer ${it.layer}, rule ${it.ruleId ?: "-"}), " } +
+                    "${decision.forward.forwards.size} forward(s)" +
                     if (decision.forward.deniedBy != null) ", denied" else "",
             )
             val alert = when (decision.spam.verdict.action) {

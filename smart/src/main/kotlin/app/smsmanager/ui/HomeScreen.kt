@@ -138,8 +138,11 @@ fun HomeScreen(graph: SmartGraph, nav: Nav, resumes: Int) {
         SectionCard("Forwarding targets", onClick = { nav.go(Screen.Targets) }) { Hint("Webhooks and phone numbers") }
         SectionCard("Tester", onClick = { nav.go(Screen.Tester()) }) { Hint("Try a message against your rules") }
         SectionCard("Forwarding log", onClick = { nav.go(Screen.ForwardingLog) }) { Hint("What was sent, denied or failed") }
-        SectionCard("Shadow spam log", onClick = { nav.go(Screen.SpamLog) }) {
-            Hint("What the spam rules would have muted or hidden while another app was the default")
+        SectionCard("Activity log", onClick = { nav.go(Screen.SpamLog) }) {
+            Hint("Every message: allowed, muted or hidden, by which rule, and what was forwarded")
+        }
+        SectionCard("Diagnostics", onClick = { nav.go(Screen.Diagnostics) }) {
+            Hint("Errors and crashes, to share when something goes wrong (no message text)")
         }
         SectionCard("Settings", onClick = { nav.go(Screen.Settings) }) { Hint("Country code, allow rules, rate limit") }
         SectionCard("Keep it running") {

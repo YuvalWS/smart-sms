@@ -1,5 +1,6 @@
 package app.smsmanager.ui
 
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.smsmanager.Logx
 import app.smsmanager.SmartGraph
 import app.smsmanager.data.ForwardLog
 import app.smsmanager.data.LogStatus
@@ -115,7 +117,7 @@ private fun ForwardRow(graph: SmartGraph, row: ForwardLog) {
 @Composable
 fun SpamLogScreen(graph: SmartGraph, nav: Nav) {
     val rows by remember { graph.db.shadowLog().watch() }.collectAsState(emptyList())
-    LogList("Spam log", nav, "No messages seen yet.", rows, ShadowLog::id) { SpamRow(graph, nav, it) }
+    LogList("Activity log", nav, "No messages seen yet.", rows, ShadowLog::id) { SpamRow(graph, nav, it) }
 }
 
 @Composable
@@ -125,10 +127,11 @@ private fun SpamRow(graph: SmartGraph, nav: Nav, row: ShadowLog) {
         Hint(formatTime(row.createdAt))
         Text(row.sender, style = MaterialTheme.typography.titleSmall)
         Text(
-            verdictText(row.action, row.layer),
+            verdictText(row.action, row.layer, applied = row.mode == "DEFAULT"),
             color = if (row.action == Action.ALLOW.name) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
         )
-        Hint(row.reason)
+        Hint(row.reason + if (row.mode == "SHADOW") " · shadow mode: logged only" else "")
+        if (row.forwardNote.isNotEmpty()) Hint(row.forwardNote)
         Text(row.body, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
         if (open) {
             // Every shortcut opens the editor prefilled; nothing is saved silently.
@@ -144,3 +147,40 @@ private fun SpamRow(graph: SmartGraph, nav: Nav, row: ShadowLog) {
         }
     }
 }
+
+/** The diagnostics file (see Logx): no message text, so it is safe to share when reporting a problem. */
+@Composable
+fun DiagnosticsScreen(nav: Nav) {
+    val context = LocalContext.current
+    var text by remember { mutableStateOf(Logx.read()) }
+    SmScaffold("Diagnostics", onBack = nav::back, scroll = false) {
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Hint("What the app did and any errors or crashes, newest at the bottom. It holds no message text or numbers.")
+            Row {
+                TextButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "SMS Manager diagnostics")
+                        .putExtra(Intent.EXTRA_TEXT, text.takeLast(SHARE_LIMIT))
+                    context.startActivity(Intent.createChooser(send, "Share diagnostics"))
+                }) { Text("Share") }
+                TextButton(onClick = { text = Logx.read() }) { Text("Refresh") }
+                TextButton(onClick = { Logx.clear(); text = "" }) { Text("Clear") }
+            }
+            val lines = remember(text) { text.lines().filter { it.isNotEmpty() }.reversed() }
+            LazyColumn(Modifier.fillMaxSize(), reverseLayout = true) {
+                items(lines.size) { i ->
+                    val line = lines[i]
+                    Text(
+                        line,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (Regex("^\\S+ \\S+ [EF] ").containsMatchIn(line)) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val SHARE_LIMIT = 100_000

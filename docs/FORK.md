@@ -23,7 +23,7 @@ One line per file: path → why. Keep this list short.
 |---|---|
 | `.gitignore` | Ignore `.env` (test keys and URLs). |
 | `settings.gradle.kts` | One line: include `:engine` and `:smart`. |
-| `app/build.gradle.kts` | One block before `detekt {}`: `applicationId = "app.smsmanager"` (namespace and `gradle.properties` stay upstream's) and the dependency on `:smart`. |
+| `app/build.gradle.kts` | One block before `detekt {}`: `applicationId = "app.smsmanager"` (namespace and `gradle.properties` stay upstream's), the dependency on `:smart`, and our version (`smsManagerVersion`, `-PbuildNumber`). |
 | `app/src/main/kotlin/org/fossify/messages/activities/SplashActivity.kt` | Two lines: while we are not the default SMS app, the launcher opens SMS Manager Home (`SmartLaunch`). |
 | `app/src/main/kotlin/org/fossify/messages/receivers/SmsReceiver.kt` | Removed the keyword / unknown-number drops (they are rules now). After the message is saved, `SmartHooks.onSmsSaved` runs the rules; its answer picks normal, silent or no notification. |
 | `app/src/main/kotlin/org/fossify/messages/receivers/MmsReceiver.kt` | Same drops removed (`isContentBlocked` = false; `isAddressBlocked` keeps Android's blocked list only). |
@@ -43,3 +43,6 @@ One line per file: path → why. Keep this list short.
 
 `:smart` cannot see `:app` classes. When a later phase needs Fossify's code, call into `:smart` from the upstream
 hook, or declare an interface in `:smart` and implement it in a new file under `app/src/main/kotlin/app/smsmanager/`.
+
+Upstream's `.github/workflows/*` and `dependabot.yml` are deleted (they call FossifyOrg's shared workflows); ours is
+`.github/workflows/ci.yml`. On an upstream merge, take our side for `.github/`.

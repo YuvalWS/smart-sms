@@ -44,7 +44,10 @@ data class ForwardLog(
     val bodyHash: String? = null,
 )
 
-/** What the spam layers would have done while another app is the default. */
+/**
+ * The activity log: one row per incoming SMS, with what the spam layers decided and what forwarding did. [mode] says
+ * whether the verdict was applied (DEFAULT) or only recorded while another app is the default (SHADOW).
+ */
 @Entity(tableName = "shadow_log", indices = [Index("createdAt")])
 data class ShadowLog(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -56,6 +59,9 @@ data class ShadowLog(
     val layer: Int,
     val ruleId: String?,
     val reason: String,
+    @ColumnInfo(defaultValue = "'SHADOW'") val mode: String = "SHADOW",
+    /** e.g. "1 forward(s)" or "Not forwarded: looks like a sign-in code"; empty when no forwarding rule matched. */
+    @ColumnInfo(defaultValue = "''") val forwardNote: String = "",
 )
 
 @Entity(tableName = "message_verdict", primaryKeys = ["providerId", "isMms"])
@@ -223,7 +229,7 @@ interface ThreadStateDao {
         RuleRow::class, TargetRow::class, ForwardLog::class, ShadowLog::class,
         MessageVerdict::class, ThreadState::class, AiLog::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class SmartDb : RoomDatabase() {
@@ -237,7 +243,7 @@ abstract class SmartDb : RoomDatabase() {
     companion object {
         /** A separate file from Fossify's messages.db, so upstream schema changes never touch our data. */
         fun open(context: Context): SmartDb = Room.databaseBuilder(context, SmartDb::class.java, "smart.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
         /** Phase 2: thread_state describes why a conversation is hidden. */
@@ -247,6 +253,14 @@ abstract class SmartDb : RoomDatabase() {
                 db.execSQL("ALTER TABLE thread_state ADD COLUMN reason TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE thread_state ADD COLUMN snippet TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE thread_state ADD COLUMN restoredByUser INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** The shadow log becomes the activity log of both modes. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE shadow_log ADD COLUMN mode TEXT NOT NULL DEFAULT 'SHADOW'")
+                db.execSQL("ALTER TABLE shadow_log ADD COLUMN forwardNote TEXT NOT NULL DEFAULT ''")
             }
         }
     }

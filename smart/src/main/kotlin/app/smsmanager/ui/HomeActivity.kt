@@ -32,6 +32,7 @@ sealed interface Screen {
     data class Tester(val sender: String = "", val body: String = "", val sim: Int? = null) : Screen
     data object ForwardingLog : Screen
     data object SpamLog : Screen
+    data object Diagnostics : Screen
     data object SpamFolder : Screen
     data class ThreadActions(val threadId: Long) : Screen
     data object PastCheck : Screen
@@ -79,6 +80,7 @@ class HomeActivity : ComponentActivity() {
                         is Screen.Tester -> TesterScreen(graph, nav, screen)
                         Screen.ForwardingLog -> ForwardingLogScreen(graph, nav)
                         Screen.SpamLog -> SpamLogScreen(graph, nav)
+                        Screen.Diagnostics -> DiagnosticsScreen(nav)
                         Screen.SpamFolder -> SpamFolderScreen(graph, nav)
                         is Screen.ThreadActions -> ThreadActionsScreen(graph, nav, screen)
                         Screen.PastCheck -> PastCheckScreen(graph, nav)

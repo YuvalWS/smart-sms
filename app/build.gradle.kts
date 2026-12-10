@@ -136,6 +136,14 @@ android {
 android.defaultConfig.applicationId = "app.smsmanager"
 dependencies.add("implementation", project(":smart"))
 
+// Version: CI passes -PbuildNumber=N (and -PversionSuffix=-dev.R) -> versionName 0.1.N, versionCode 1000+N
+// (above upstream's 27, so a CI build installs over a local one). Local builds: 0.1.0-local, code 1000.
+val smsManagerVersion = "0.1"
+val smsBuildNumber = providers.gradleProperty("buildNumber").orNull?.toIntOrNull()
+android.defaultConfig.versionCode = 1000 + (smsBuildNumber ?: 0)
+android.defaultConfig.versionName = "$smsManagerVersion.${smsBuildNumber ?: 0}" +
+    (providers.gradleProperty("versionSuffix").orNull ?: if (smsBuildNumber == null) "-local" else "")
+
 detekt {
     baseline = file("detekt-baseline.xml")
     config.setFrom("$rootDir/detekt.yml")
