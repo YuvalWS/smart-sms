@@ -12,6 +12,8 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
+import app.smsmanager.SmartHooks
+import app.smsmanager.SmartNotify
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -44,13 +46,18 @@ class NotificationHelper(private val context: Context) {
         threadId: Long,
         bitmap: Bitmap?,
         sender: String?,
-        alertOnlyOnce: Boolean = false
+        alertOnlyOnce: Boolean = false,
+        silent: Boolean = false, // SMS Manager: a "mute" rule matched
+        code: String? = null, // SMS Manager: one-time code for a "Copy" action
     ) {
         val hasCustomNotifications =
             context.config.customNotifications.contains(threadId.toString())
-        val notificationChannelId =
-            if (hasCustomNotifications) threadId.toString() else NOTIFICATION_CHANNEL_ID
-        if (!hasCustomNotifications) {
+        val notificationChannelId = when {
+            silent -> SmartNotify.mutedChannel(context)
+            hasCustomNotifications -> threadId.toString()
+            else -> NOTIFICATION_CHANNEL_ID
+        }
+        if (!hasCustomNotifications && !silent) {
             createChannel(notificationChannelId, context.getString(R.string.channel_received_sms))
         }
 
@@ -151,7 +158,9 @@ class NotificationHelper(private val context: Context) {
             setAutoCancel(true)
             setOnlyAlertOnce(alertOnlyOnce)
             setSound(soundUri, AudioManager.STREAM_NOTIFICATION)
+            if (silent) setSilent(true)
         }
+        if (code != null) builder.addAction(SmartHooks.copyCodeAction(context, code, notificationId))
 
         if (replyAction != null && context.config.lockScreenVisibilitySetting == LOCK_SCREEN_SENDER_MESSAGE) {
             builder.addAction(replyAction)

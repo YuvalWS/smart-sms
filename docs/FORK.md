@@ -25,6 +25,12 @@ One line per file: path → why. Keep this list short.
 | `settings.gradle.kts` | One line: include `:engine` and `:smart`. |
 | `app/build.gradle.kts` | One block before `detekt {}`: `applicationId = "app.smsmanager"` (namespace and `gradle.properties` stay upstream's) and the dependency on `:smart`. |
 | `app/src/main/kotlin/org/fossify/messages/activities/SplashActivity.kt` | Two lines: while we are not the default SMS app, the launcher opens SMS Manager Home (`SmartLaunch`). |
+| `app/src/main/kotlin/org/fossify/messages/receivers/SmsReceiver.kt` | Removed the keyword / unknown-number drops (they are rules now). After the message is saved, `SmartHooks.onSmsSaved` runs the rules; its answer picks normal, silent or no notification. |
+| `app/src/main/kotlin/org/fossify/messages/receivers/MmsReceiver.kt` | Same drops removed (`isContentBlocked` = false; `isAddressBlocked` keeps Android's blocked list only). |
+| `app/src/main/kotlin/org/fossify/messages/helpers/NotificationHelper.kt` | `silent` (muted channel) and `code` ("Copy code" action) parameters on `showMessageNotification`. |
+| `app/src/main/kotlin/org/fossify/messages/extensions/Context.kt` | `showReceivedMessageNotification` passes `silent` and `code` through. |
+| `app/src/main/kotlin/org/fossify/messages/activities/MainActivity.kt` | Inbox list goes through `FossifyHooks.visible` (hides the spam folder); "SMS Manager" menu entry. |
+| `app/src/main/kotlin/org/fossify/messages/activities/ThreadActivity.kt` | "Spam & forwarding…" menu entry. |
 
 ## Where our code lives (never conflicts)
 | Path | What |
@@ -32,6 +38,7 @@ One line per file: path → why. Keep this list short.
 | `engine/` | Pure Kotlin rules, spam layers, forwarding plan, with unit tests. |
 | `smart/` | Android library: database, SMS receiver, forwarding workers, Compose screens, debug hook. Its manifest merges into the app's. |
 | `app/src/foss/AndroidManifest.xml` | New file in an upstream folder: renames the app to "SMS Manager". |
+| `app/src/main/kotlin/app/smsmanager/bridge/FossifyHooks.kt` | New file: the only code that needs Fossify's types (`Conversation`, `config`, `refreshConversations`). Upstream files call it in one line each. |
 | `docs/`, `PLAN.md`, `CLAUDE.md`, `AGENTS.md` | Our docs. |
 
 `:smart` cannot see `:app` classes. When a later phase needs Fossify's code, call into `:smart` from the upstream

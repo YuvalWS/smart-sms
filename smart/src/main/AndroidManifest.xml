@@ -35,5 +35,9 @@
         <receiver
             android:name="app.smsmanager.pipeline.SmsSentReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name="app.smsmanager.pipeline.CopyCodeReceiver"
+            android:exported="false" />
     </application>
 </manifest>

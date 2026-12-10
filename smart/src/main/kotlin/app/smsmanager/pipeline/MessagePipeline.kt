@@ -76,6 +76,7 @@ class MessagePipeline(private val graph: SmartGraph) {
                 aiConfidence = null, userOverride = "NONE", createdAt = now,
             ),
         )
+        message.threadId?.let { graph.spamFolder.onVerdict(it, v, message.senderRaw, message.body, now) }
     }
 
     private fun recordAndQueue(message: IncomingMessage, decision: Decision, now: Long) {

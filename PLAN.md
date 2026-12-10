@@ -24,6 +24,20 @@ After each phase: run the tests, install on the phone, then commit on a branch a
 
 ---
 
+## Status (2026-12-10)
+Phase 2 is built on branch `phase-2-default` and installed on the phone; Samsung Messages is still the default, so
+its phone acceptance (a week as the default app) has not started. Phase 1 acceptance is also still open. Shadow
+mode keeps working whenever another app is the default. Differences from the Phase 2 steps below:
+- Built: the receive hook (no more dropped messages; Fossify's blocked words and "block unknown" become rules once,
+  when the inbox first opens), the muted notification channel, "Copy code" on notifications, hidden conversations
+  left out of the inbox, the Spam folder, "Spam & forwarding…" in a conversation's menu, "Check past messages",
+  and "Become the default SMS app…" on Home (with the backup / RCS checklist).
+- Not built yet (moved to Phase 4): the All · Unread · Muted filter chips, collapsing a hidden message inside a
+  visible conversation, and an "include spam" search toggle (search already finds hidden conversations).
+- Numbers in Android's own blocked list are still dropped by Android before any app sees them; they are not
+  turned into rules.
+- MMS: Fossify's drops are removed, but rules do not run on MMS yet (Phase 4).
+
 ## Status (2026-12-02)
 Phases 0 and 1 are built. Phase 0 is accepted on the phone (SM-G781B, Android 13): it installs next to Samsung
 Messages and opens. Phase 1 acceptance is still open; only two injected test messages have run there (no targets or

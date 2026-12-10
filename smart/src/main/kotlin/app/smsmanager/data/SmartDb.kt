@@ -1,6 +1,7 @@
 package app.smsmanager.data
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -12,6 +13,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /** `json` holds the engine's `Rule`; the other columns are copies used for queries. */
@@ -69,8 +72,21 @@ data class MessageVerdict(
     val createdAt: Long,
 )
 
+/**
+ * One row per conversation SMS Manager has an opinion about. [hidden] = in the Spam folder, out of the inbox.
+ * [sender], [reason] and [snippet] describe the message that hid it, for the Spam folder list.
+ */
 @Entity(tableName = "thread_state")
-data class ThreadState(@PrimaryKey val threadId: Long, val hidden: Boolean, val updatedAt: Long)
+data class ThreadState(
+    @PrimaryKey val threadId: Long,
+    val hidden: Boolean,
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "''") val sender: String = "",
+    @ColumnInfo(defaultValue = "''") val reason: String = "",
+    @ColumnInfo(defaultValue = "''") val snippet: String = "",
+    /** Set when the user takes the thread out of the Spam folder; "Check past messages" then leaves it alone. */
+    @ColumnInfo(defaultValue = "0") val restoredByUser: Boolean = false,
+)
 
 @Entity(tableName = "ai_log")
 data class AiLog(
@@ -182,6 +198,24 @@ interface ShadowLogDao {
 interface VerdictDao {
     @Upsert
     fun upsert(row: MessageVerdict)
+
+    @Query("UPDATE message_verdict SET userOverride = :override WHERE threadId = :threadId AND action = 'BLOCK'")
+    fun overrideThread(threadId: Long, override: String)
+}
+
+@Dao
+interface ThreadStateDao {
+    @Query("SELECT * FROM thread_state WHERE threadId = :threadId")
+    fun get(threadId: Long): ThreadState?
+
+    @Upsert
+    fun upsert(row: ThreadState)
+
+    @Query("SELECT threadId FROM thread_state WHERE hidden = 1")
+    fun hiddenIds(): List<Long>
+
+    @Query("SELECT * FROM thread_state WHERE hidden = 1 ORDER BY updatedAt DESC")
+    fun watchHidden(): Flow<List<ThreadState>>
 }
 
 @Database(
@@ -189,7 +223,7 @@ interface VerdictDao {
         RuleRow::class, TargetRow::class, ForwardLog::class, ShadowLog::class,
         MessageVerdict::class, ThreadState::class, AiLog::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class SmartDb : RoomDatabase() {
@@ -198,9 +232,22 @@ abstract class SmartDb : RoomDatabase() {
     abstract fun forwardLog(): ForwardLogDao
     abstract fun shadowLog(): ShadowLogDao
     abstract fun verdicts(): VerdictDao
+    abstract fun threads(): ThreadStateDao
 
     companion object {
         /** A separate file from Fossify's messages.db, so upstream schema changes never touch our data. */
-        fun open(context: Context): SmartDb = Room.databaseBuilder(context, SmartDb::class.java, "smart.db").build()
+        fun open(context: Context): SmartDb = Room.databaseBuilder(context, SmartDb::class.java, "smart.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
+
+        /** Phase 2: thread_state describes why a conversation is hidden. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE thread_state ADD COLUMN sender TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE thread_state ADD COLUMN reason TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE thread_state ADD COLUMN snippet TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE thread_state ADD COLUMN restoredByUser INTEGER NOT NULL DEFAULT 0")
+            }
+        }
     }
 }

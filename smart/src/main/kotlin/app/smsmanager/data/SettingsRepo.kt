@@ -31,6 +31,11 @@ class SettingsRepo(private val context: Context) {
         get() = prefs.getBoolean(SEEDED, false)
         set(value) = prefs.edit { putBoolean(SEEDED, value) }
 
+    /** Fossify's own blocked keywords / "block unknown" were turned into rules (Phase 2, once). */
+    var fossifyBlockersImported: Boolean
+        get() = prefs.getBoolean(FOSSIFY_IMPORTED, false)
+        set(value) = prefs.edit { putBoolean(FOSSIFY_IMPORTED, value) }
+
     fun engineSettings() = EngineSettings(
         countryCode = countryCode,
         spam = SpamSettings(allowKnownContacts, allowRepliedThreads),
@@ -47,5 +52,6 @@ class SettingsRepo(private val context: Context) {
         const val ALLOW_REPLIED = "allow_replied_threads"
         const val RATE_LIMIT = "rate_limit_per_hour"
         const val SEEDED = "defaults_seeded"
+        const val FOSSIFY_IMPORTED = "fossify_blockers_imported"
     }
 }

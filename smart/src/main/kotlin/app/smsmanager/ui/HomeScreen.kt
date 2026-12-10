@@ -1,6 +1,7 @@
 package app.smsmanager.ui
 
 import android.Manifest
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.content.ContextCompat
 import app.smsmanager.SmartGraph
 import app.smsmanager.engine.model.RuleList
+import app.smsmanager.pipeline.SmsStore
 
 private data class Need(val permission: String, val why: String)
 
@@ -43,6 +46,13 @@ private fun needs(): List<Need> = buildList {
 
 private fun missing(context: Context) = needs().filter {
     ContextCompat.checkSelfPermission(context, it.permission) != PackageManager.PERMISSION_GRANTED
+}
+
+/** The system dialog that makes this the default SMS app, or null when it already is. */
+private fun requestDefaultSmsRole(context: Context): Intent? {
+    val roles = context.getSystemService(RoleManager::class.java) ?: return null
+    if (!roles.isRoleAvailable(RoleManager.ROLE_SMS) || roles.isRoleHeld(RoleManager.ROLE_SMS)) return null
+    return roles.createRequestRoleIntent(RoleManager.ROLE_SMS)
 }
 
 private fun openAppSettings(context: Context) {
@@ -64,14 +74,27 @@ fun HomeScreen(graph: SmartGraph, nav: Nav, resumes: Int) {
     val targets by remember { graph.repo.watchTargets() }.collectAsState(emptyList())
     val forwarding = rules.count { it.list == RuleList.FORWARD && it.enabled }
 
+    val hidden by remember { graph.db.threads().watchHidden() }.collectAsState(emptyList())
+    var askDefault by remember { mutableStateOf(false) }
+    val becomeDefault = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        granted++
+    }
+
     SmScaffold("SMS Manager", onBack = null) {
         if (isDefault) {
-            SectionCard("Forwarding is paused") {
+            SectionCard("Default SMS app") {
                 Text(
-                    "SMS Manager is the default SMS app, and this version only runs rules while another app is. " +
-                        "Choose your usual messaging app again in Android's default apps settings.",
-                    color = MaterialTheme.colorScheme.error,
+                    "Every incoming SMS is saved first, then your rules run: block hides the conversation in the " +
+                        "spam folder, mute delivers it without sound or pop-up, and forwarding rules forward.",
                 )
+                Hint("$forwarding active forwarding rule(s), ${targets.size} target(s).")
+                Button(onClick = { SmsStore.openInbox(context) }) { Text("Open inbox") }
+            }
+            SectionCard("Spam folder (${hidden.size})", onClick = { nav.go(Screen.SpamFolder) }) {
+                Hint("Hidden conversations. Nothing is deleted; restore any of them.")
+            }
+            SectionCard("Check past messages", onClick = { nav.go(Screen.PastCheck) }) {
+                Hint("Run the spam rules on messages that already arrived, then hide what they match")
             }
         } else {
             SectionCard("Shadow mode") {
@@ -83,7 +106,26 @@ fun HomeScreen(graph: SmartGraph, nav: Nav, resumes: Int) {
                 if (forwarding == 0 || targets.isEmpty()) {
                     Hint("Nothing is forwarded until you add a target and a forwarding rule.")
                 }
+                OutlinedButton(onClick = { askDefault = true }) { Text("Become the default SMS app…") }
             }
+        }
+        if (askDefault) {
+            ConfirmDialog(
+                title = "Make SMS Manager the default?",
+                text = "Before you switch:\n" +
+                    "1. Back up your messages: in the inbox menu, Settings → Export messages, and copy the file " +
+                    "to your PC.\n" +
+                    "2. Turn off RCS (\"Chat features\") in Samsung Messages and Google Messages, so contacts' " +
+                    "messages reach you as SMS.\n\n" +
+                    "You can switch back at any time in Android's default apps settings. Your messages stay in " +
+                    "the phone's SMS store either way.",
+                confirm = "Continue",
+                onConfirm = {
+                    askDefault = false
+                    requestDefaultSmsRole(context)?.let(becomeDefault::launch)
+                },
+                onDismiss = { askDefault = false },
+            )
         }
         if (missing.isNotEmpty()) {
             SectionCard("Permissions needed") {
@@ -96,7 +138,9 @@ fun HomeScreen(graph: SmartGraph, nav: Nav, resumes: Int) {
         SectionCard("Forwarding targets", onClick = { nav.go(Screen.Targets) }) { Hint("Webhooks and phone numbers") }
         SectionCard("Tester", onClick = { nav.go(Screen.Tester()) }) { Hint("Try a message against your rules") }
         SectionCard("Forwarding log", onClick = { nav.go(Screen.ForwardingLog) }) { Hint("What was sent, denied or failed") }
-        SectionCard("Spam log", onClick = { nav.go(Screen.SpamLog) }) { Hint("What the spam rules would mute or hide") }
+        SectionCard("Shadow spam log", onClick = { nav.go(Screen.SpamLog) }) {
+            Hint("What the spam rules would have muted or hidden while another app was the default")
+        }
         SectionCard("Settings", onClick = { nav.go(Screen.Settings) }) { Hint("Country code, allow rules, rate limit") }
         SectionCard("Keep it running") {
             Hint("If messages arrive late here, set this app's battery use to Unrestricted in app settings.")

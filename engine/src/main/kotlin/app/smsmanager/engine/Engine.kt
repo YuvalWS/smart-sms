@@ -49,6 +49,9 @@ class Engine(settings: EngineSettings = EngineSettings()) {
         contactName = contactName,
     )
 
+    /** Spam layers only, no forwarding: for checking messages that already arrived. */
+    fun classify(msg: IncomingMessage, rules: List<Rule>): SpamResult = classifier.classify(msg, rules)
+
     fun decide(
         msg: IncomingMessage,
         rules: List<Rule>,

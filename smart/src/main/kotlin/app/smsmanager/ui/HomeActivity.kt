@@ -32,27 +32,34 @@ sealed interface Screen {
     data class Tester(val sender: String = "", val body: String = "", val sim: Int? = null) : Screen
     data object ForwardingLog : Screen
     data object SpamLog : Screen
+    data object SpamFolder : Screen
+    data class ThreadActions(val threadId: Long) : Screen
+    data object PastCheck : Screen
 }
 
-class Nav {
-    val stack = mutableStateListOf<Screen>(Screen.Home)
+/** [onExit] runs when Back is pressed on the first screen (the activity was opened straight into it). */
+class Nav(start: Screen = Screen.Home, private val onExit: () -> Unit = {}) {
+    val stack = mutableStateListOf(start)
     fun go(screen: Screen) {
         stack.add(screen)
     }
 
     fun back() {
-        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        if (stack.size > 1) stack.removeAt(stack.lastIndex) else onExit()
     }
 }
 
 /** SMS Manager Home: what the launcher opens while another app is the default SMS app. */
 class HomeActivity : ComponentActivity() {
-    private val nav = Nav()
+    private lateinit var nav: Nav
     private val resumes = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val threadId = intent.getLongExtra(EXTRA_THREAD_ID, -1)
+        // From a conversation's menu: only its actions; Back returns to the conversation.
+        nav = Nav(if (threadId > 0) Screen.ThreadActions(threadId) else Screen.Home) { finish() }
         val graph = SmartGraph.get(this)
         thread { graph.repo.seedIfNeeded() }
         setContent {
@@ -72,6 +79,9 @@ class HomeActivity : ComponentActivity() {
                         is Screen.Tester -> TesterScreen(graph, nav, screen)
                         Screen.ForwardingLog -> ForwardingLogScreen(graph, nav)
                         Screen.SpamLog -> SpamLogScreen(graph, nav)
+                        Screen.SpamFolder -> SpamFolderScreen(graph, nav)
+                        is Screen.ThreadActions -> ThreadActionsScreen(graph, nav, screen)
+                        Screen.PastCheck -> PastCheckScreen(graph, nav)
                     }
                 }
             }
@@ -81,6 +91,10 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumes.intValue++
+    }
+
+    companion object {
+        const val EXTRA_THREAD_ID = "sm_thread_id"
     }
 }
 

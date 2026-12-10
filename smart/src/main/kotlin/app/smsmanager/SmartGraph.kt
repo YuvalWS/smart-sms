@@ -7,6 +7,7 @@ import app.smsmanager.data.Repo
 import app.smsmanager.data.SecretStore
 import app.smsmanager.data.SettingsRepo
 import app.smsmanager.data.SmartDb
+import app.smsmanager.data.SpamFolder
 import app.smsmanager.engine.Engine
 import app.smsmanager.pipeline.ContactLookup
 import app.smsmanager.pipeline.MessagePipeline
@@ -21,6 +22,10 @@ class SmartGraph private constructor(val context: Context) {
     val repo = Repo(db, settings, secrets)
     val contacts = ContactLookup(context)
     val pipeline = MessagePipeline(this)
+
+    /** Set by the inbox so that hiding or restoring a conversation reloads it. */
+    @Volatile var onThreadsChanged: (() -> Unit)? = null
+    val spamFolder = SpamFolder(db) { onThreadsChanged?.invoke() }
 
     /** Built per use so that changed settings apply at once. */
     fun engine() = Engine(settings.engineSettings())

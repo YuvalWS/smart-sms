@@ -1,5 +1,6 @@
 package org.fossify.messages.activities
 
+import app.smsmanager.bridge.FossifyHooks
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
@@ -381,8 +382,10 @@ class ThreadActivity : SimpleActivity() {
     }
 
     private fun setupOptionsMenu() {
+        FossifyHooks.setupThreadMenu(binding.threadToolbar.menu) // SMS Manager
         binding.threadToolbar.setOnMenuItemClickListener { menuItem ->
             if (participants.isEmpty()) return@setOnMenuItemClickListener true
+            if (FossifyHooks.onThreadMenuItem(this, menuItem, threadId)) return@setOnMenuItemClickListener true
             return@setOnMenuItemClickListener handleMenuItemAction(menuItem)
         }
     }

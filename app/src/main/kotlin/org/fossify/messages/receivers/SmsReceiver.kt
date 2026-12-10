@@ -4,10 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
-import org.fossify.commons.extensions.baseConfig
+import app.smsmanager.SmartHooks
 import org.fossify.commons.extensions.getMyContactsCursor
 import org.fossify.commons.extensions.isNumberBlocked
-import org.fossify.commons.helpers.ContactLookupResult
 import org.fossify.commons.helpers.SimpleContactsHelper
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.PhoneNumber
@@ -22,7 +21,6 @@ import org.fossify.messages.extensions.messagesDB
 import org.fossify.messages.extensions.shouldUnarchive
 import org.fossify.messages.extensions.showReceivedMessageNotification
 import org.fossify.messages.extensions.updateConversationArchivedStatus
-import org.fossify.messages.helpers.ReceiverUtils.isMessageFilteredOut
 import org.fossify.messages.helpers.refreshConversations
 import org.fossify.messages.helpers.refreshMessages
 import org.fossify.messages.models.Message
@@ -45,14 +43,10 @@ class SmsReceiver : BroadcastReceiver() {
                 val status = parts.last().status
                 val body = buildString { parts.forEach { append(it.messageBody.orEmpty()) } }
 
-                if (isMessageFilteredOut(appContext, body)) return@ensureBackgroundThread
+                // SMS Manager: Fossify's keyword / unknown-number blockers dropped the message here. They are rules
+                // now (FossifyImport), which hide or mute but never lose a message. Android's own blocked-number
+                // list still applies.
                 if (appContext.isNumberBlocked(address)) return@ensureBackgroundThread
-                if (appContext.baseConfig.blockUnknownNumbers) {
-                    val privateCursor =
-                        appContext.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true)
-                    val result = SimpleContactsHelper(appContext).existsSync(address, privateCursor)
-                    if (result == ContactLookupResult.NotFound) return@ensureBackgroundThread
-                }
 
                 val date = System.currentTimeMillis()
                 val threadId = appContext.getThreadId(address)
@@ -141,8 +135,12 @@ class SmsReceiver : BroadcastReceiver() {
             context.updateConversationArchivedStatus(threadId, false)
         }
 
+        // SMS Manager: the message is saved; now the rules decide how loudly to tell the user (and forward).
+        val delivery = SmartHooks.onSmsSaved(context, address, body, subscriptionId, newMessageId, threadId, date)
+
         refreshMessages()
         refreshConversations()
+        if (delivery.alert == SmartHooks.Alert.NONE) return
         context.showReceivedMessageNotification(
             messageId = newMessageId,
             isMms = false,
@@ -150,7 +148,9 @@ class SmsReceiver : BroadcastReceiver() {
             senderName = senderName,
             body = body,
             threadId = threadId,
-            bitmap = bitmap
+            bitmap = bitmap,
+            silent = delivery.alert == SmartHooks.Alert.SILENT,
+            code = delivery.code,
         )
     }
 }

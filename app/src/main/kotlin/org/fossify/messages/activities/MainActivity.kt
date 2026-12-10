@@ -1,6 +1,7 @@
 package org.fossify.messages.activities
 
 import android.annotation.SuppressLint
+import app.smsmanager.bridge.FossifyHooks
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -157,6 +158,7 @@ class MainActivity : SimpleActivity() {
 
     private fun setupOptionsMenu() {
         binding.mainMenu.requireToolbar().inflateMenu(R.menu.menu_main)
+        FossifyHooks.setupMainMenu(this, binding.mainMenu.requireToolbar().menu) // SMS Manager
         binding.mainMenu.toggleHideOnScroll(true)
         binding.mainMenu.setupMenu()
 
@@ -176,6 +178,7 @@ class MainActivity : SimpleActivity() {
         }
 
         binding.mainMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
+            if (FossifyHooks.onMainMenuItem(this, menuItem)) return@setOnMenuItemClickListener true // SMS Manager
             when (menuItem.itemId) {
                 R.id.show_recycle_bin -> launchRecycleBin()
                 R.id.show_archived -> launchArchivedConversations()
@@ -289,7 +292,7 @@ class MainActivity : SimpleActivity() {
     private fun getCachedConversations() {
         ensureBackgroundThread {
             val conversations = try {
-                conversationsDB.getNonArchived().toMutableList() as ArrayList<Conversation>
+                FossifyHooks.visible(this, conversationsDB.getNonArchived()) // SMS Manager: hide spam
             } catch (_: Exception) {
                 ArrayList()
             }
@@ -364,7 +367,7 @@ class MainActivity : SimpleActivity() {
                 }
             }
 
-            val allConversations = conversationsDB.getNonArchived() as ArrayList<Conversation>
+            val allConversations = FossifyHooks.visible(this, conversationsDB.getNonArchived()) // SMS Manager
             runOnUiThread {
                 setupConversations(allConversations)
             }
