@@ -25,9 +25,12 @@ After each phase: run the tests, install on the phone, then commit on a branch a
 ---
 
 ## Status (2026-12-10)
-Phase 2 is built on branch `phase-2-default` and installed on the phone; Samsung Messages is still the default, so
-its phone acceptance (a week as the default app) has not started. Phase 1 acceptance is also still open. Shadow
-mode keeps working whenever another app is the default. Differences from the Phase 2 steps below:
+Phase 2 is built on branch `phase-2-default`. The test phone (SM-G781B, no active SIM) now has SMS Manager as its
+default SMS app. Checked there with `DEBUG_DELIVER`: a block rule hides the conversation (no notification, listed
+in the Spam folder with its rule, Restore brings it back), a mute rule posts on the "Muted messages" channel, an
+allowed DHL message gets a "Copy 4821" action, and a 3-part message arrives joined. Not yet checked: real carrier
+SMS, a second SIM, MMS, Hebrew sent through `DEBUG_DELIVER`, and the week of daily use. Phase 1 acceptance (real
+webhook/SMS targets) is also still open. Shadow mode keeps working whenever another app is the default. Differences from the Phase 2 steps below:
 - Built: the receive hook (no more dropped messages; Fossify's blocked words and "block unknown" become rules once,
   when the inbox first opens), the muted notification channel, "Copy code" on notifications, hidden conversations
   left out of the inbox, the Spam folder, "Spam & forwarding…" in a conversation's menu, "Check past messages",

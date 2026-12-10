@@ -10,7 +10,12 @@ Principles: bring-your-own AI, no backend, never delete or lose an SMS, sensitiv
 - Test + build: `.\gradlew.bat :engine:test :app:testFossDebugUnitTest :app:assembleFossDebug`
 - Install (keeps data): `C:\Users\yuval\Android\Sdk\platform-tools\adb.exe install -r --user 0 <apk in app\build\outputs\apk\foss\debug\>`
   (the phone has a second Android user, 150, that the adb shell may not access).
-- Debug adb hooks: `smart/src/debug/.../DebugReceiver.kt` (`DEBUG_INJECT` runs a fake SMS through the pipeline).
+- Two adb devices may be listed (the phone over USB and a TV on Wi-Fi): pass `-s RZCRA0ES95K` (SM-G781B, an old
+  test phone that is now the default SMS app there).
+- Debug adb hooks: `smart/src/debug/.../DebugReceiver.kt` (doc comment has the commands).
+  `DEBUG_DELIVER` hands fake network PDUs to Fossify's real `SmsReceiver` (default mode: saved, ruled, notified);
+  `DEBUG_INJECT` runs the pipeline only (shadow mode, nothing saved); `DEBUG_ADD_RULE` / `DEBUG_CLEAR_TEST_RULES`
+  manage `[test]` rules; `DEBUG_DUMP` logs counts. Screens: `adb exec-out screencap -p > file.png`.
 - Test keys/URLs live in the gitignored `.env` — never commit, print or type them into the app.
 
 ## Hard rules

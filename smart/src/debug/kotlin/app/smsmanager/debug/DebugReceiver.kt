@@ -3,10 +3,18 @@ package app.smsmanager.debug
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.telephony.SubscriptionManager
 import app.smsmanager.Logx
 import app.smsmanager.SmartGraph
+import app.smsmanager.engine.model.Action
+import app.smsmanager.engine.model.Condition
+import app.smsmanager.engine.model.Field
+import app.smsmanager.engine.model.Op
+import app.smsmanager.engine.model.Rule
+import app.smsmanager.engine.model.RuleList
 import app.smsmanager.pipeline.Mode
 import app.smsmanager.pipeline.RawSms
+import java.util.UUID
 import java.util.concurrent.Executors
 
 /**
@@ -18,6 +26,20 @@ import java.util.concurrent.Executors
  *
  * DEBUG_INJECT runs a fake message through the shadow pipeline. Nothing is written to the SMS store, but a matching
  * forwarding rule really forwards. Results go to `adb logcat -s SmsManager:*` (never the body or the sender).
+ *
+ *   adb shell am broadcast -n app.smsmanager.debug/app.smsmanager.debug.DebugReceiver \
+ *     -a app.smsmanager.DEBUG_DELIVER --es sender DHL --es body "'Your code is 123456'" [--ei sim 1]
+ *
+ * DEBUG_DELIVER (only while this is the default SMS app) builds the network's PDUs for the message and hands them to
+ * Fossify's real SmsReceiver, as if the phone network delivered it: it is **saved in the SMS store** (delete it in
+ * the app afterwards if you want), the rules run, it notifies, hides or mutes, and forwarding rules forward.
+ * The carrier side (which SIM really received it, delivery reports) is not covered: send a real SMS for that.
+ *
+ *   adb shell am broadcast -n app.smsmanager.debug/app.smsmanager.debug.DebugReceiver -a app.smsmanager.DEBUG_ADD_RULE \
+ *     --es name "'[test] loans'" --es list SPAM --es action BLOCK --es field BODY --es op CONTAINS --es value loan
+ *
+ * DEBUG_ADD_RULE saves one rule with one condition (enum names as in the engine's model). Names starting with
+ * "[test]" are removed again by DEBUG_CLEAR_TEST_RULES.
  */
 class DebugReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -28,6 +50,10 @@ class DebugReceiver : BroadcastReceiver() {
                 val graph = SmartGraph.get(app)
                 when (intent.action) {
                     INJECT -> inject(graph, intent)
+                    DELIVER -> deliver(app, intent)
+                    ADD_RULE -> addRule(graph, intent)
+                    CLEAR_TEST_RULES -> graph.repo.rules().filter { it.name.startsWith("[test]") }
+                        .forEach { graph.repo.deleteRule(it.id); Logx.i("removed test rule ${it.id}") }
                     DUMP -> dump(graph)
                     else -> Logx.w("Unknown debug action")
                 }
@@ -55,6 +81,61 @@ class DebugReceiver : BroadcastReceiver() {
         d.forward.forwards.forEach { Logx.i("inject: target ${it.target.id} -> ${it.status}") }
     }
 
+    private fun deliver(context: Context, intent: Intent) {
+        val sender = intent.getStringExtra("sender")
+        val body = intent.getStringExtra("body")
+        if (sender.isNullOrBlank() || body == null) {
+            Logx.w("DEBUG_DELIVER needs --es sender and --es body")
+            return
+        }
+        if (!SmartGraph.isDefaultSmsApp(context)) {
+            Logx.w("DEBUG_DELIVER only works while SMS Manager is the default SMS app; use DEBUG_INJECT in shadow mode")
+            return
+        }
+        val pdus = FakePdu.deliver(sender, body)
+        val sim = intent.getIntExtra("sim", -1)
+        val subId = subscriptionFor(context, sim)
+        // Explicit, with our own action: the real SMS_DELIVER action may only be sent by the system. Fossify's
+        // receiver reads the PDUs and does not look at the action.
+        val fake = Intent(DELIVER_PDUS)
+            .setClassName(context.packageName, "org.fossify.messages.receivers.SmsReceiver")
+            .putExtra("pdus", pdus.toTypedArray<Any>())
+            .putExtra("format", "3gpp")
+            .putExtra("subscription", subId)
+            .putExtra("android.telephony.extra.SUBSCRIPTION_INDEX", subId)
+        context.sendBroadcast(fake)
+        Logx.i("deliver: handed ${pdus.size} part(s) to SmsReceiver, subscription $subId")
+    }
+
+    private fun addRule(graph: SmartGraph, intent: Intent) {
+        val rule = Rule(
+            id = UUID.randomUUID().toString(),
+            name = intent.getStringExtra("name") ?: "[test] rule",
+            list = RuleList.valueOf(intent.getStringExtra("list") ?: "SPAM"),
+            priority = intent.getIntExtra("priority", 0),
+            conditions = listOf(
+                Condition(
+                    Field.valueOf(intent.getStringExtra("field") ?: "BODY"),
+                    Op.valueOf(intent.getStringExtra("op") ?: "CONTAINS"),
+                    intent.getStringExtra("value").orEmpty(),
+                ),
+            ),
+            action = Action.valueOf(intent.getStringExtra("action") ?: "BLOCK"),
+        )
+        graph.repo.saveRules(rule)
+        Logx.i("added rule ${rule.id}: ${rule.list} ${rule.action}")
+    }
+
+    private fun subscriptionFor(context: Context, slot: Int): Int {
+        if (slot >= 0) {
+            runCatching {
+                context.getSystemService(SubscriptionManager::class.java)
+                    ?.getActiveSubscriptionInfoForSimSlotIndex(slot)?.subscriptionId
+            }.getOrNull()?.let { return it }
+        }
+        return SubscriptionManager.getDefaultSmsSubscriptionId()
+    }
+
     private fun dump(graph: SmartGraph) {
         val rules = graph.repo.rules()
         Logx.i("dump: rules " + rules.groupingBy { it.list }.eachCount() + ", targets ${graph.repo.targets().size}")
@@ -69,6 +150,10 @@ class DebugReceiver : BroadcastReceiver() {
     private companion object {
         const val INJECT = "app.smsmanager.DEBUG_INJECT"
         const val DUMP = "app.smsmanager.DEBUG_DUMP"
+        const val DELIVER = "app.smsmanager.DEBUG_DELIVER"
+        const val ADD_RULE = "app.smsmanager.DEBUG_ADD_RULE"
+        const val CLEAR_TEST_RULES = "app.smsmanager.DEBUG_CLEAR_TEST_RULES"
+        const val DELIVER_PDUS = "app.smsmanager.DEBUG_DELIVER_PDUS"
         val worker = Executors.newSingleThreadExecutor()
     }
 }
